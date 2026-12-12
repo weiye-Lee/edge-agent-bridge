@@ -5,6 +5,11 @@ const all = document.getElementById("share-all");
 const share = document.getElementById("share");
 const stop = document.getElementById("stop");
 let selection;
+const translate = chrome.i18n.getMessage.bind(chrome.i18n);
+document.documentElement.lang = translate("languageTag");
+for (const element of document.querySelectorAll("[data-i18n]")) {
+  element.textContent = translate(element.dataset.i18n);
+}
 
 async function refresh(message) {
   try {
@@ -15,7 +20,7 @@ async function refresh(message) {
     const status = await chrome.runtime.sendMessage({ action: "status", ...selection });
     if (status.ok === false) throw new Error(status.error);
     const follows = status.mode === "all";
-    page.textContent = status.site || "当前标签页";
+    page.textContent = status.site || translate("currentTab");
     all.hidden = follows;
     all.disabled = false;
     share.hidden = status.thisTab || follows;
@@ -23,10 +28,10 @@ async function refresh(message) {
     stop.hidden = !status.mode;
     stop.disabled = false;
     state.textContent = message || status.message || (follows
-      ? "所有网站共享已开启。本机 Agent 跟随你当前选中的普通网页，切换网站或标签页会同步切换。"
-      : status.thisTab ? "正在共享此标签页。本机 Agent 可读取、点击和填写可见控件。"
-      : status.activeSite ? "正在共享 " + status.activeSite
-      : "共享所有网站后，本机 Agent 可读取和操作你当前选中的普通网页。首次使用时，Edge 会请求网站访问权限。");
+      ? translate("allActive")
+      : status.thisTab ? translate("tabActive")
+      : status.activeSite ? translate("sharingSite", status.activeSite)
+      : translate("idle"));
   } catch (error) {
     state.textContent = message || error.message;
     all.disabled = share.disabled = true;

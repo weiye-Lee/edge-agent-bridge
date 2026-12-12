@@ -11,7 +11,7 @@ internal static class Program
 {
     private const string ExtensionId = "dddaafjdioolfkkeokjapcnkaffllmac";
     private const string HostName = "local.edge_agent_bridge";
-    private const string CurrentVersion = "1.1.0";
+    private const string CurrentVersion = "1.2.0";
     private static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
     private static readonly string[] Protocols = { "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05" };
     private static readonly Dictionary<string, object>[] Specs = LoadTools();
@@ -20,7 +20,12 @@ internal static class Program
     {
         using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("tools.json"))
         using (var reader = new StreamReader(stream))
-            return Json.Deserialize<Dictionary<string, object>[]>(reader.ReadToEnd());
+        {
+            var tools = Json.Deserialize<Dictionary<string, object>[]>(reader.ReadToEnd());
+            foreach (var tool in tools)
+                tool["description"] = Messages.Get("tool_" + (string)tool["name"]);
+            return tools;
+        }
     }
 
     private static Dictionary<string, object> ObjectAt(Dictionary<string, object> obj, string field)
@@ -38,22 +43,22 @@ internal static class Program
     private static Dictionary<string, object> Call(string name, Dictionary<string, object> args)
     {
         var spec = Specs.FirstOrDefault(item => StringAt(item, "name") == name);
-        if (spec == null) throw new ArgumentException("Unknown tool.");
+        if (spec == null) throw new ArgumentException(Messages.Get("unknownTool"));
         var schema = ObjectAt(spec, "inputSchema");
         var props = ObjectAt(schema, "properties");
         if (args.Keys.Any(key => !props.ContainsKey(key)) ||
             (schema.ContainsKey("required") && ((System.Collections.IEnumerable)schema["required"])
                 .Cast<string>().Any(key => !args.ContainsKey(key))))
-            throw new ArgumentException("Arguments must match the tool schema.");
+            throw new ArgumentException(Messages.Get("invalidArgs"));
         foreach (var argument in args)
         {
             string value = argument.Value as string;
             var desc = (Dictionary<string, object>)props[argument.Key];
             if (value == null || (desc.ContainsKey("minLength") && value.Length < Convert.ToInt32(desc["minLength"])) ||
                 (desc.ContainsKey("maxLength") && value.Length > Convert.ToInt32(desc["maxLength"])))
-                throw new ArgumentException("Invalid value for " + argument.Key + ".");
+                throw new ArgumentException(Messages.Get("invalidValue", argument.Key));
             if (desc.ContainsKey("enum") && !((System.Collections.IEnumerable)desc["enum"]).Cast<object>().Any(option => Equals(option, value)))
-                throw new ArgumentException("Unsupported value for " + argument.Key + ".");
+                throw new ArgumentException(Messages.Get("unsupportedValue", argument.Key));
         }
         return NativeBridge.Call(name, args);
     }
@@ -74,9 +79,9 @@ internal static class Program
             if (String.IsNullOrWhiteSpace(line)) continue;
             Dictionary<string, object> request;
             try { request = Json.DeserializeObject(line) as Dictionary<string, object>; }
-            catch (Exception) { Error(null, -32700, "Invalid JSON."); continue; }
+            catch (Exception) { Error(null, -32700, Messages.Get("invalidJson")); continue; }
             string method = StringAt(request, "method");
-            if (StringAt(request, "jsonrpc") != "2.0" || method == null) { Error(null, -32600, "Invalid request."); continue; }
+            if (StringAt(request, "jsonrpc") != "2.0" || method == null) { Error(null, -32600, Messages.Get("invalidRequest")); continue; }
             object id;
             if (!request.TryGetValue("id", out id)) continue;
             var parameters = ObjectAt(request, "params");
@@ -90,18 +95,18 @@ internal static class Program
                         protocolVersion = Protocols.Contains(desired) ? desired : Protocols[0],
                         capabilities = new { tools = new { listChanged = false } },
                         serverInfo = new { name = "edge-agent-bridge", version = CurrentVersion },
-                        instructions = "Operate only the page the user shares in Edge. Read current controls before acting."
+                        instructions = Messages.Get("mcpInstructions")
                     };
                     initialized = true;
                 }
                 else if (method == "ping") result = new Dictionary<string, object>();
-                else if (!initialized) { Error(id, -32600, "Initialize the MCP session first."); continue; }
+                else if (!initialized) { Error(id, -32600, Messages.Get("initializeFirst")); continue; }
                 else if (method == "tools/list") result = new { tools = Specs };
                 else if (method == "tools/call")
                 {
                     var args = ObjectAt(parameters, "arguments");
                     if (args == null && parameters != null && parameters.ContainsKey("arguments"))
-                        throw new ArgumentException("arguments must be an object.");
+                        throw new ArgumentException(Messages.Get("argsObject"));
                     var reply = Call(StringAt(parameters, "name"), args ?? new Dictionary<string, object>());
                     bool ok = Equals(reply["ok"], true);
                     result = new {
@@ -109,7 +114,7 @@ internal static class Program
                         isError = !ok
                     };
                 }
-                else { Error(id, -32601, "Unknown method."); continue; }
+                else { Error(id, -32601, Messages.Get("unknownMethod")); continue; }
                 Write(new { jsonrpc = "2.0", id, result });
             }
             catch (ArgumentException ex) { Error(id, -32602, ex.Message); }
@@ -139,9 +144,9 @@ internal static class Program
         var servers = new Dictionary<string, object> { { "edge-browser", new { command = exe, args = new[] { "mcp" } } } };
         string config = Path.Combine(folder, "mcp-config.json");
         Save(config, new { mcpServers = servers });
-        Console.WriteLine("Edge connector registered for this Windows user.");
-        Console.WriteLine("Load unpacked extension: " + Path.Combine(Path.GetDirectoryName(exe), "extension"));
-        Console.WriteLine("MCP configuration: " + config);
+        Console.WriteLine(Messages.Get("registered"));
+        Console.WriteLine(Messages.Get("loadDirectory", Path.Combine(Path.GetDirectoryName(exe), "extension")));
+        Console.WriteLine(Messages.Get("configPath", config));
         return 0;
     }
 
@@ -157,10 +162,10 @@ internal static class Program
             if (args.Length == 1 && args[0] == "tools") { Write(Specs); return 0; }
             if (args.Length > 0 && args[0].StartsWith("edge_", StringComparison.Ordinal))
             {
-                if (args.Length > 2) throw new ArgumentException("Pass one JSON object or use --stdin.");
+                if (args.Length > 2) throw new ArgumentException(Messages.Get("passJson"));
                 string input = args.Length == 1 ? "{}" : args[1] == "--stdin" ? Console.In.ReadToEnd() : args[1];
                 var data = Json.DeserializeObject(input) as Dictionary<string, object>;
-                if (data == null) throw new ArgumentException("Expected a JSON object.");
+                if (data == null) throw new ArgumentException(Messages.Get("expectedObject"));
                 var reply = Call(args[0], data);
                 Write(reply);
                 return Equals(reply["ok"], true) ? 0 : 1;

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,12 +9,12 @@
 </head>
 <body>
   <main>
-    <h1>Edge Agent Bridge</h1>
+    <h1><img src="icons/48.png" width="30" height="30" alt="">Edge Agent Bridge</h1>
     <p id="page" dir="auto"></p>
-    <p id="state" role="status" aria-live="polite">正在读取共享状态…</p>
-    <button id="share-all" disabled>共享所有网站</button>
-    <button id="share" class="secondary" disabled>只共享此标签页</button>
-    <button id="stop" class="secondary" hidden>结束共享</button>
+    <p id="state" role="status" aria-live="polite" data-i18n="loading"></p>
+    <button id="share-all" data-i18n="shareAll" disabled></button>
+    <button id="share" class="secondary" data-i18n="shareTab" disabled></button>
+    <button id="stop" class="secondary" data-i18n="stopSharing" hidden></button>
   </main>
 </body>
 </html>

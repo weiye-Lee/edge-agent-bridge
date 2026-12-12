@@ -1,80 +1,71 @@
+<img src="extension/icons/128.png" alt="" width="72" height="72">
+
 # Edge Agent Bridge
 
-Let a local agent read and operate the webpage you select in Microsoft Edge through MCP or a Windows command line.
+[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md)
 
-让本机的 Agent 操作你在 Microsoft Edge 里正在看的网页。开启「共享所有网站」后，切到哪个普通网页，Agent 就能读哪个页面、点击按钮、填写输入框、选择下拉项和滚动。扩展和连接器在当前 Windows 账户内通信，可离线使用，接入时无需模型账号或 API Key。
+Connect a local agent to the webpage you select in Microsoft Edge on Windows. The agent can read visible text, click a button, fill a field, choose an option or scroll a panel. You start and stop sharing in the Edge toolbar. The bridge runs locally and works offline with a local agent.
 
-## 让另一个 Agent 安装
+## Ask your agent to install it
 
-把仓库地址或本地项目目录连同下面这句发给能在你 Windows 电脑上执行命令的 Agent。
+Copy this request into an agent that can run commands on the Windows computer where you use Edge.
 
-> 请从这个仓库安装 Edge Agent Bridge，按 AGENTS.md 配置你自己的客户端。引导我在 Edge 开启「共享所有网站」，然后读出我当前测试页的标题和一个可见控件。
+> Install Edge Agent Bridge from https://github.com/weiye-Lee/edge-agent-bridge and follow AGENTS.md to connect your client. Help me enable “Share all websites” in Edge. Once I select a test page, read its title and name one visible control.
 
-Agent 从仓库根目录运行 **Setup.cmd**。安装程序把可执行文件和扩展复制到当前用户的固定目录，再注册本机连接器。Codex 和 Claude Code 使用各自客户端的 MCP 配置及配套 Skill。其他客户端可以读取通用配置，也可以直接走命令行。所有操作均在运行 Edge 的 Windows 账户下进行。
+## Install on Windows
 
-| 使用的客户端 | 安装命令（PowerShell） |
+Clone or download this repository and open PowerShell in its folder. Run the command for your client under the Windows account that runs Edge.
+
+| Client | Command |
 | --- | --- |
 | Codex | `.\Setup.cmd -Client Codex` |
 | Claude Code | `.\Setup.cmd -Client ClaudeCode` |
-| 其他本机 Agent | `.\Setup.cmd -Client Generic` |
+| DSH or another local agent | `.\Setup.cmd -Client Generic` |
 
-**第一次在 Edge 中启用**。在常用的 Edge 配置里打开 `edge://extensions`，开启「开发人员模式」，点「加载解压缩的扩展」，选择 **%LOCALAPPDATA%\EdgeAgentBridge\app\extension**。这是安装后的固定目录，在文件夹选择框中可以直接粘贴。如果以前已从这份项目或这个固定目录加载扩展，更新后点原卡片上的「重新加载」，可核对版本为 **1.1.0**。
+1. In your usual Edge profile, open `edge://extensions`, enable **Developer mode**, choose **Load unpacked** and paste `%LOCALAPPDATA%\EdgeAgentBridge\app\extension`. This is the installed copy. For upgrades, rerun setup and choose **Reload** on the existing extension card. This release is **1.2.0**.
+2. Open an ordinary website. From the Edge Agent Bridge toolbar menu, choose **Share all websites** and accept Edge’s first website permission prompt. The **ON** badge means sharing is active. The agent follows the selected tab when you switch sites. To pause access immediately, choose **Stop sharing**.
+3. Open a new agent session and ask it to read your test page. If you prefer to keep the agent on one tab while you switch to another, choose **Share only this tab**. Closing that tab or navigating it to a different origin ends single-tab sharing.
 
-**共享所有网站**。从工具栏打开 **Edge Agent Bridge → 共享所有网站**。首次使用时，在 Edge 自己的权限提示里点「允许」。图标出现 **ON** 后，Agent 跟随当前 Edge 窗口选中的网页。换域名、切标签和新开标签都可以继续工作。切到浏览器设置、扩展管理等受保护页面时，切回普通网页即可继续。点 **结束共享** 会立即关闭连接。下次开启共享时，Edge 可以复用已授予的网站权限。
+## Connect a client
 
-如果想让 Agent 留在一页，选择 **只共享此标签页**。你可以切去看其他标签，Agent 会留在原页。关闭该页或让该页跳到不同来源（域名、协议或端口发生变化）会结束这次单页共享。
+Setup configures the MCP server and installs a skill for Codex or Claude Code. For another client with local MCP stdio support, copy the `edge-browser` entry from `%LOCALAPPDATA%\EdgeAgentBridge\mcp-config.json` into its MCP settings. It runs `%LOCALAPPDATA%\EdgeAgentBridge\app\EdgeAgent.exe` with the argument `mcp`. For a shell-capable client, including DSH, the same executable works directly. A cloud-hosted agent needs a local runner on this Windows machine. Start Claude Code in a trusted working folder for its MCP check.
 
-## 接入你的 Agent
-
-支持本机 **MCP stdio** 的其他客户端，使用安装时生成的 **%LOCALAPPDATA%\EdgeAgentBridge\mcp-config.json**，将 **edge-browser** 条目添加到该客户端的 MCP 设置。命令为 **%LOCALAPPDATA%\EdgeAgentBridge\app\EdgeAgent.exe**，参数为 **mcp**。重新加载客户端后即可发现工具。云端 Agent 需要能调用这台电脑上的本地执行器。
-
-安装后请在新会话中使用。Claude Code 从已信任的工作目录启动后会检查 MCP 连接。新目录出现 `Not checked (folder not trusted)` 时，可在该目录启动 Claude Code，按其正常流程确认工作目录。
-
-在仓库根目录可以检查本机安装状态，下面以 Codex 为例。诊断分别列出连接器、MCP 工具、Edge 扩展登记和当前共享状态。只有共享后成功读出页面，才算这次浏览器接入验收通过。
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Doctor.ps1 -Client Codex
-```
-
-共享网页后，可以对 Agent 说 **“Read the tab I shared in Edge and list its buttons.”**
-
-| 工具 | 作用 |
+| Tool | What it does |
 | --- | --- |
-| edge_status | 查看共享是否开启、正在使用的模式，以及当前网页是否可操作。可操作时返回网站和页面标题 |
-| edge_read_page | 获取当前视口的文字、控件名称、编号和下拉选项 |
-| edge_click | 用编号点击可见控件 |
-| edge_fill | 用编号填写普通输入框、多行输入框或可编辑文本区域 |
-| edge_select | 按显示的选项名称选择下拉项 |
-| edge_scroll | 向上或向下滚动，也可以指定可滚动面板的编号 |
+| `edge_status` | Reports sharing mode and whether the selected page is available |
+| `edge_read_page` | Lists visible text, controls, option labels and control references |
+| `edge_click` | Clicks the visible control with the supplied reference |
+| `edge_fill` | Replaces the contents of an ordinary editable field |
+| `edge_select` | Chooses a list option by its displayed label |
+| `edge_scroll` | Scrolls the viewport or a referenced panel up or down |
 
-命令行也使用这六个名称和同一份参数。在任意目录打开 PowerShell，可以先检查共享状态，再读页面。
+In PowerShell you can inspect the shared page and use a reference from its latest snapshot. For text containing quotes or other languages, send JSON through standard input.
 
 ```powershell
 $bridge = Join-Path $env:LOCALAPPDATA 'EdgeAgentBridge\app\EdgeAgent.exe'
 & $bridge edge_status
 & $bridge edge_read_page
-```
-
-有参数的调用可以将 JSON 送到标准输入，或者传入一个 JSON 字符串。下面只将示例文字填入你指定的输入框。将 **页面返回的编号** 替换为刚刚读到的 textbox 编号。
-
-```powershell
-$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-@{ ref = '页面返回的编号'; value = 'Hello from my agent' } |
+$OutputEncoding = [Text.UTF8Encoding]::new($false)
+@{ ref = '<textbox ref>'; value = 'Hello from my agent' } |
     ConvertTo-Json -Compress | & $bridge edge_fill --stdin
 ```
 
-## 页面范围
+For an installation check, run the following command from the repository and substitute your client name. A successful page read confirms the connection to the browser. Diagnostics alone can also verify the installation when sharing is off.
 
-可读取普通 HTTP/HTTPS 网页的主文档及开放的 Shadow DOM。快照包括视口内的文字和控件，返回的网址保留来源和路径。密码框、文件选择、跨框架内容和画布内的像素交互需要在浏览器中手动处理。普通输入框的现有值不会随快照列出。动态页面改变后，重新读页即可取得当前可用的控件编号。
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Doctor.ps1 -Client Codex
+```
 
-## 项目目录与构建
+## Languages and page access
 
-| 位置 | 用途 |
-| --- | --- |
-| [extension](extension/) | 当前可加载的扩展源码，包括标签页共享、可见控件识别和执行操作 |
-| [host](host/) | Windows 本机连接器、MCP 和 CLI 的完整 C# 源码及工具参数 |
-| [Agent 安装入口](AGENTS.md) / [Skill](skills/edge-agent-bridge/SKILL.md) | 供其他 Agent 安装本项目、发现工具、读取所选网页 |
+The extension follows the Edge display language. English, Simplified Chinese and Traditional Chinese are included. The installer, command-line messages and MCP tool descriptions follow the Windows display language. Set `$env:EDGE_AGENT_LANGUAGE = 'zh-TW'` to override them for the current shell and its child processes. Other supported values include `en` and `zh-CN`. Tool names, parameters and JSON fields are the same in every language.
 
-在仓库根目录运行 `.\Build.ps1`，即可用 Windows 的 .NET Framework C# 编译器从源码构建 **EdgeAgent.exe**。使用 Node.js 18 或更新版本运行 `node --test` 检查共享权限。在装有 Edge 的 Windows 电脑上，测试还会用单独的浏览器配置检查可见控件。扩展 ID 为 `dddaafjdioolfkkeokjapcnkaffllmac`。
+The bridge reads the main document and open shadow roots on HTTP and HTTPS pages. Snapshots include visible content and omit existing input values. Returned page URLs include the origin and path. Handle password fields, file pickers, frame contents, and pixel-based canvas interactions in Edge. Browser settings and other protected pages require direct interaction. Read the page again after navigation or layout changes to refresh control references.
 
-本项目采用 [MIT 许可证](LICENSE)。
+## Source and license
+
+The [extension](extension/) contains the Edge interface and page controls. The [Windows connector](host/) implements native messaging, MCP and the CLI. Agents can use the [installation instructions](AGENTS.md) and the [skill](skills/edge-agent-bridge/SKILL.md).
+
+Run `.\Build.ps1` to build `EdgeAgent.exe` with the Windows .NET Framework C# compiler. Run `node --test` with Node.js 18 or newer. The viewport test uses an isolated Edge profile on Windows. The extension ID is `dddaafjdioolfkkeokjapcnkaffllmac`.
+
+Released under the [MIT license](LICENSE).

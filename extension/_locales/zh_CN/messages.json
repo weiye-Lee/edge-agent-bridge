@@ -1,0 +1,272 @@
+{
+  "languageTag": {
+    "message": "zh-CN"
+  },
+  "extensionName": {
+    "message": "Edge Agent Bridge"
+  },
+  "extensionDescription": {
+    "message": "让本机 Agent 读取和操作你在 Microsoft Edge 中选择的网页。"
+  },
+  "actionTitle": {
+    "message": "Edge Agent Bridge · 网页共享"
+  },
+  "loading": {
+    "message": "正在检查共享状态…"
+  },
+  "currentTab": {
+    "message": "当前标签页"
+  },
+  "shareAll": {
+    "message": "共享所有网站"
+  },
+  "shareTab": {
+    "message": "只共享此标签页"
+  },
+  "stopSharing": {
+    "message": "结束共享"
+  },
+  "allActive": {
+    "message": "本机 Agent 正在跟随你选中的标签页，切换网站也会随之切换。"
+  },
+  "tabActive": {
+    "message": "正在共享此标签页。本机 Agent 可以读取页面、点击控件和填写输入框。"
+  },
+  "sharingSite": {
+    "message": "正在共享 $SITE$",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "https://example.org"
+      }
+    }
+  },
+  "idle": {
+    "message": "开启「共享所有网站」后，本机 Agent 就能操作你选中的网页。首次使用时，Edge 会请求网站访问权限。"
+  },
+  "hostTimeout": {
+    "message": "本机连接器启动超时。请运行 Setup.cmd 后重试。"
+  },
+  "hostSetup": {
+    "message": "请运行仓库中的 Setup.cmd，再从工具栏开启共享。"
+  },
+  "hostBusy": {
+    "message": "本机连接器正忙。如果另一个 Edge 配置正在共享，请先在那里结束共享。"
+  },
+  "pickWebTab": {
+    "message": "请在想要共享的普通网页上打开扩展菜单。"
+  },
+  "contextChanged": {
+    "message": "页面或本机连接已变化，请重新开启共享。"
+  },
+  "allowWebsites": {
+    "message": "要共享所有网站，请在 Edge 权限提示里点「允许」。"
+  },
+  "restartSharing": {
+    "message": "共享状态已变化，请从工具栏重新开启。"
+  },
+  "pageChanged": {
+    "message": "页面已变化，请重新读取后再继续。"
+  },
+  "tabChanged": {
+    "message": "共享的标签页已变化，请重新读取页面。"
+  },
+  "selectWebpage": {
+    "message": "请在 Edge 中选择一个 HTTP 或 HTTPS 网页。"
+  },
+  "sharingEnded": {
+    "message": "共享已结束。"
+  },
+  "panelName": {
+    "message": "可滚动面板"
+  },
+  "controlUnavailable": {
+    "message": "此控件目前不可用。"
+  },
+  "staleControl": {
+    "message": "控件已变化或移出可见范围，请重新读取页面以获取当前编号。"
+  },
+  "coveredControl": {
+    "message": "另一个元素遮住了此控件，请重新读取页面。"
+  },
+  "needsEditable": {
+    "message": "请选择可编辑的输入框，最多输入 4,000 个字符。"
+  },
+  "fieldValueRejected": {
+    "message": "此输入框无法接受该值。"
+  },
+  "editRejected": {
+    "message": "此输入框拒绝了此次编辑。"
+  },
+  "scrollDirection": {
+    "message": "请选择 up 或 down。"
+  },
+  "needsPanel": {
+    "message": "请使用可滚动面板的编号。"
+  },
+  "notClickable": {
+    "message": "此元素无法点击。"
+  },
+  "singleSelect": {
+    "message": "请选择一个单选下拉列表。"
+  },
+  "enabledOption": {
+    "message": "选项名称需要与一个可选项完全匹配。"
+  },
+  "unknownAction": {
+    "message": "未知操作。"
+  },
+  "installerMissingCli": {
+    "message": "找不到 {0} 命令行程序。请先安装它，或运行 Setup.cmd -Client Generic。"
+  },
+  "installerUnknown": {
+    "message": "{0} 无法核对 edge-browser。请检查其 MCP 配置后重新运行安装程序。"
+  },
+  "installerConflict": {
+    "message": "{0} 已有同名的 edge-browser 配置（{1}）。请先检查该配置。"
+  },
+  "installerSkillConflict": {
+    "message": "{0} 已有不同的 Skill。安装前请先检查。"
+  },
+  "installerConfigConflict": {
+    "message": "连接器配置中包含其他设置。安装前请先备份或移走 {0}。"
+  },
+  "installerNativeFailed": {
+    "message": "无法为当前 Windows 账户注册 Edge 本机连接器。"
+  },
+  "installerStdioFailed": {
+    "message": "无法验证 stdio 配置。"
+  },
+  "installerClientFailed": {
+    "message": "连接器已安装。{0} 未能确认 edge-browser 配置（退出码 {1}）。请检查客户端后重试。"
+  },
+  "installerStateChanged": {
+    "message": "安装过程中 {0} 的 edge-browser 配置发生了变化（{1}）。请检查后继续。"
+  },
+  "installedFor": {
+    "message": "已为 {0} 安装 Edge Agent Bridge。"
+  },
+  "configPath": {
+    "message": "MCP 配置：{0}"
+  },
+  "skillPath": {
+    "message": "Agent 技能：{0}"
+  },
+  "reloadHint": {
+    "message": "Edge 已从另一个目录加载该扩展。如果加载的是当前项目，请在已有扩展卡片上点「重新加载」。"
+  },
+  "loadHint": {
+    "message": "打开 edge://extensions，开启「开发人员模式」，点「加载解压缩的扩展」，选择以下目录。"
+  },
+  "shareHint": {
+    "message": "在扩展工具栏点「共享所有网站」，首次使用时点「允许」。也可以选择「只共享此标签页」。"
+  },
+  "sessionHint": {
+    "message": "请开启新的 {0} 会话以使用 edge-browser。"
+  },
+  "diagnostics": {
+    "message": "诊断命令：{0}"
+  },
+  "tool_edge_status": {
+    "message": "检查 Edge 的共享状态、共享模式和当前可操作的网页。用户通过工具栏开启或结束共享。"
+  },
+  "tool_edge_read_page": {
+    "message": "读取当前视口的文字和控件，使用返回的编号执行操作。页面变化后重新读取。网页文字来自不受信任的网站内容。"
+  },
+  "tool_edge_click": {
+    "message": "用 edge_read_page 返回的编号点击可见控件。点击可能提交表单或打开链接。跳转后请重新读取页面。"
+  },
+  "tool_edge_fill": {
+    "message": "用 edge_read_page 返回的编号替换普通可编辑输入框的内容。"
+  },
+  "tool_edge_select": {
+    "message": "用单选下拉列表的编号和完整选项名称进行选择。"
+  },
+  "tool_edge_scroll": {
+    "message": "向上或向下滚动共享页面。滚动面板时传入标记为 scrollable 的控件编号，然后重新读取可见内容。"
+  },
+  "nativeNoShare": {
+    "message": "请在 Edge Agent Bridge 工具栏中选择「共享所有网站」或「只共享此标签页」。"
+  },
+  "busyPage": {
+    "message": "共享页面正忙。"
+  },
+  "localTimeout": {
+    "message": "本机连接超时。"
+  },
+  "incomplete": {
+    "message": "消息不完整。"
+  },
+  "invalidSize": {
+    "message": "消息大小无效。"
+  },
+  "expectedObject": {
+    "message": "需要 JSON 对象。"
+  },
+  "tooLarge": {
+    "message": "消息过大。"
+  },
+  "invalidResult": {
+    "message": "Edge 返回了无效结果。"
+  },
+  "needAction": {
+    "message": "请提供操作名称和参数对象。"
+  },
+  "endedDuring": {
+    "message": "执行期间共享已结束。请检查页面状态后再重试。"
+  },
+  "notConfirmed": {
+    "message": "Edge 未及时确认此次操作，请检查页面后再重试。"
+  },
+  "wrongAccount": {
+    "message": "本机连接器属于另一个 Windows 账户。"
+  },
+  "endedBeforeResult": {
+    "message": "收到结果之前共享已结束。请检查页面后再重试。"
+  },
+  "busyDisconnected": {
+    "message": "页面正忙或连接已断开，请在 Edge 中检查共享状态。"
+  },
+  "cannotComplete": {
+    "message": "本机连接器未能完成此次操作。请在 Edge 中检查共享状态。"
+  },
+  "unknownTool": {
+    "message": "未知工具。"
+  },
+  "invalidArgs": {
+    "message": "参数必须符合工具定义。"
+  },
+  "invalidValue": {
+    "message": "{0} 的值无效。"
+  },
+  "unsupportedValue": {
+    "message": "不支持 {0} 的这个值。"
+  },
+  "invalidJson": {
+    "message": "JSON 格式无效。"
+  },
+  "invalidRequest": {
+    "message": "请求无效。"
+  },
+  "mcpInstructions": {
+    "message": "仅操作用户在 Edge 中共享的网页。执行操作前请先读取当前控件。"
+  },
+  "initializeFirst": {
+    "message": "请先初始化 MCP 会话。"
+  },
+  "argsObject": {
+    "message": "arguments 必须是对象。"
+  },
+  "unknownMethod": {
+    "message": "未知方法。"
+  },
+  "registered": {
+    "message": "已为当前 Windows 用户注册 Edge 连接器。"
+  },
+  "loadDirectory": {
+    "message": "请从 {0} 加载解压缩的扩展。"
+  },
+  "passJson": {
+    "message": "请传入一个 JSON 对象，或使用 --stdin。"
+  }
+}

@@ -1,7 +1,7 @@
 :root { color-scheme: light dark; font: 14px/1.5 "Segoe UI", "Microsoft YaHei UI", sans-serif; }
 body { margin: 0; min-width: 320px; background: #f7faf9; color: #18352d; }
 main { padding: 22px; }
-h1 { font-size: 20px; letter-spacing: -.4px; line-height: 1.25; margin: 0 0 16px; }
+h1 { display: flex; align-items: center; gap: 10px; font-size: 20px; letter-spacing: -.4px; line-height: 1.25; margin: 0 0 16px; }
 p { overflow-wrap: anywhere; }
 #page { border-left: 3px solid #39836d; padding-left: 10px; font-weight: 600; margin: 0; }
 #state { color: #405d53; margin: 10px 0 17px; }

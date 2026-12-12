@@ -1,12 +1,28 @@
 {
   "manifest_version": 3,
-  "name": "Edge Agent Bridge",
-  "description": "Let local agents operate the current webpage across websites or share one specific Edge tab.",
-  "version": "1.1.0",
+  "name": "__MSG_extensionName__",
+  "description": "__MSG_extensionDescription__",
+  "version": "1.2.0",
+  "default_locale": "en",
   "minimum_chrome_version": "116",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnyjZ+diMKhajxCndgWYiXZ/ExfzPXKekXwZ2zXnWwB8wjN/z7RqceKYKQ2m3/1NI0uT73bE+oE+he4u9XzkcQF7FcOA0bIBYkZ8rxc8IqxCohtmDRaJq76g9ce+tA8eU/dUU3k/Z1rjNwF0D78gNDZj+fqpCVt6uEJv8Wrid4bxHk7pLLuLvhb07A9iw3gwLvUp/DOy5E8MeVK8YapQKHfYWi1pNoPqLKYTk83DUieXXDCDlX4eh92IAkl546CSNPmESjGRt7DG2553m7YGGmtcXY8RytTL/ENXVF9WWrvnN0xXDofXcBNHMNX0AxDaaHg8OIVwFsgMmB++F3gZakwIDAQAB",
   "permissions": ["activeTab", "scripting", "nativeMessaging"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
   "background": { "service_worker": "background.js" },
-  "action": { "default_title": "Edge Agent Bridge · 网页共享", "default_popup": "popup.html" }
+  "action": {
+    "default_title": "__MSG_actionTitle__",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/16.png",
+      "24": "icons/24.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png"
+    }
+  }
 }

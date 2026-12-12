@@ -16,7 +16,7 @@ internal static class NativeBridge
     private const int MaxFrameBytes = 768 * 1024;
     private const int BrowserReplyMs = 10000;
     private const int PipeIoMs = 3000;
-    private const string NoShare = "In the Edge Agent Bridge toolbar, choose Share all websites or share the current tab.";
+    private static string NoShare { get { return Messages.Get("nativeNoShare"); } }
     private static readonly UTF8Encoding Utf8 = new UTF8Encoding(false, true);
 
     [DllImport("kernel32.dll", SetLastError = true)]
@@ -44,7 +44,7 @@ internal static class NativeBridge
             if (!WaitNamedPipe(@"\\.\pipe\" + pipeName, 1) && Marshal.GetLastWin32Error() == 2)
                 return false;
             int remaining = BrowserReplyMs + PipeIoMs - (int)timer.ElapsedMilliseconds;
-            if (remaining <= 0) throw new TimeoutException("The shared page is busy.");
+            if (remaining <= 0) throw new TimeoutException(Messages.Get("busyPage"));
             // A share can disappear between discovery and Connect. Only retry opening
             // the transport; no action has been sent at this point.
             try { pipe.Connect(Math.Min(150, remaining)); return true; }
@@ -127,7 +127,7 @@ internal static class NativeBridge
             try { pipe.EndRead(operation); }
             catch (IOException) { }
             catch (OperationCanceledException) { }
-            throw new TimeoutException("The local connection timed out.");
+            throw new TimeoutException(Messages.Get("localTimeout"));
         }
     }
 
@@ -141,7 +141,7 @@ internal static class NativeBridge
             if (count == 0)
             {
                 if (offset == 0) return false;
-                throw new EndOfStreamException("Incomplete message.");
+                throw new EndOfStreamException(Messages.Get("incomplete"));
             }
             offset += count;
         }
@@ -154,11 +154,11 @@ internal static class NativeBridge
         var header = new byte[4];
         if (!ReadFully(stream, header, timer, timeoutMs)) return null;
         int size = BitConverter.ToInt32(header, 0); // Windows native messaging is little-endian.
-        if (size <= 0 || size > MaxFrameBytes) throw new InvalidDataException("Invalid message size.");
+        if (size <= 0 || size > MaxFrameBytes) throw new InvalidDataException(Messages.Get("invalidSize"));
         var body = new byte[size];
-        if (!ReadFully(stream, body, timer, timeoutMs)) throw new EndOfStreamException("Incomplete message.");
+        if (!ReadFully(stream, body, timer, timeoutMs)) throw new EndOfStreamException(Messages.Get("incomplete"));
         var message = Serializer().Deserialize<Dictionary<string, object>>(Utf8.GetString(body));
-        if (message == null) throw new InvalidDataException("Expected a JSON object.");
+        if (message == null) throw new InvalidDataException(Messages.Get("expectedObject"));
         return message;
     }
 
@@ -166,7 +166,7 @@ internal static class NativeBridge
     {
         string json = Serializer().Serialize(message);
         int size = Utf8.GetByteCount(json);
-        if (size > MaxFrameBytes) throw new InvalidDataException("Message is too large.");
+        if (size > MaxFrameBytes) throw new InvalidDataException(Messages.Get("tooLarge"));
         var frame = new byte[4 + size];
         Buffer.BlockCopy(BitConverter.GetBytes(size), 0, frame, 0, 4);
         Utf8.GetBytes(json, 0, json.Length, frame, 4);
@@ -187,7 +187,7 @@ internal static class NativeBridge
                 try { pipe.EndWrite(operation); }
                 catch (IOException) { }
                 catch (OperationCanceledException) { }
-                throw new TimeoutException("The local connection timed out.");
+                throw new TimeoutException(Messages.Get("localTimeout"));
             }
         }
     }
@@ -218,7 +218,7 @@ internal static class NativeBridge
                     message.TryGetValue("data", out data) && data is Dictionary<string, object>)
                     reply = new Dictionary<string, object> { { "ok", true }, { "data", data } };
                 else
-                    reply = Failure(Field(message, "error") ?? "Edge returned an invalid result.");
+                    reply = Failure(Field(message, "error") ?? Messages.Get("invalidResult"));
                 Monitor.PulseAll(gate);
             }
         }
@@ -229,11 +229,11 @@ internal static class NativeBridge
             object args;
             if (String.IsNullOrWhiteSpace(name) || name.Length > 128 ||
                 !request.TryGetValue("args", out args) || !(args is Dictionary<string, object>))
-                return Failure("Expected an action name and an arguments object.");
+                return Failure(Messages.Get("needAction"));
             string id = Guid.NewGuid().ToString("N");
             lock (gate)
             {
-                if (closed) return SharingEnded(name, "Sharing ended. " + NoShare);
+                if (closed) return SharingEnded(name, Messages.Get("sharingEnded") + " " + NoShare);
                 pendingId = id;
                 reply = null;
             }
@@ -252,8 +252,8 @@ internal static class NativeBridge
                         Monitor.Wait(gate, left);
                     }
                     if (reply != null) return reply;
-                    if (closed) return SharingEnded(name, "Sharing ended during this action. Check the page before retrying.");
-                    return Failure("Edge did not confirm this action in time. Check the page before retrying.");
+                    if (closed) return SharingEnded(name, Messages.Get("endedDuring"));
+                    return Failure(Messages.Get("notConfirmed"));
                 }
             }
             finally { lock (gate) { pendingId = null; reply = null; } }
@@ -304,7 +304,7 @@ internal static class NativeBridge
             {
                 if (!(ex is IOException || ex is UnauthorizedAccessException)) throw;
                 WriteFrame(output, new Dictionary<string, object> {
-                    { "type", "error" }, { "message", "The local bridge is unavailable. If another Edge window is sharing a tab, stop sharing there first." }
+                    { "type", "error" }, { "code", "hostBusy" }, { "message", Messages.Get("hostBusy") }
                 });
                 return 1;
             }
@@ -351,15 +351,15 @@ internal static class NativeBridge
                 if (!ConnectWhileShared(pipe, pipeName))
                     return SharingEnded(name, NoShare);
                 if (!user.Equals(pipe.GetAccessControl().GetOwner(typeof(SecurityIdentifier))))
-                    return Failure("The local bridge does not belong to this Windows account.");
+                    return Failure(Messages.Get("wrongAccount"));
                 WriteFrame(pipe, new Dictionary<string, object> { { "name", name }, { "args", args } });
                 var result = ReadFrame(pipe, BrowserReplyMs + PipeIoMs * 2);
-                if (result == null) return SharingEnded(name, "Sharing ended before a result arrived. Check the page before retrying.");
+                if (result == null) return SharingEnded(name, Messages.Get("endedBeforeResult"));
                 try { pipe.WriteByte(1); }
                 catch (IOException) { } // The complete reply is already local.
                 return result;
             }
-            catch (TimeoutException) { return Failure("The shared page is busy or disconnected. Check its state in Edge."); }
+            catch (TimeoutException) { return Failure(Messages.Get("busyDisconnected")); }
             catch (Exception ex)
             {
                 if (!IsConnectionError(ex)) throw;
@@ -367,8 +367,8 @@ internal static class NativeBridge
                 // pipe instead of EOF. Page actions never get replayed after a disconnect.
                 int code = ex.HResult & 0xffff;
                 if (ex is EndOfStreamException || (ex is IOException && (code == 109 || code == 232 || code == 233)))
-                    return SharingEnded(name, "Sharing ended before a result arrived. Check the page before retrying.");
-                return Failure("The local bridge could not complete this action. Check the sharing status in Edge.");
+                    return SharingEnded(name, Messages.Get("endedBeforeResult"));
+                return Failure(Messages.Get("cannotComplete"));
             }
         }
     }

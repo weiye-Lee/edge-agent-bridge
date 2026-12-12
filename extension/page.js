@@ -106,7 +106,7 @@
     const text = editable(element) || element instanceof HTMLSelectElement || role === "scroll-region" ? "" : element.innerText;
     return normalize(labelled || element.getAttribute("aria-label") || label || buttonText || text ||
       element.getAttribute("alt") || element.title || element.getAttribute("placeholder") || element.name ||
-      (role === "scroll-region" ? "Scrollable panel" : element.localName));
+      (role === "scroll-region" ? chrome.i18n.getMessage("panelName") : element.localName));
   }
 
   function signature(element, role, name) {
@@ -190,7 +190,7 @@
     let parent = element;
     let clip = viewport();
     while (parent) {
-      if (excluded(parent) || parent.matches(":disabled, [aria-disabled=true]")) throw new Error("This control is unavailable.");
+      if (excluded(parent) || parent.matches(":disabled, [aria-disabled=true]")) throw new Error(chrome.i18n.getMessage("controlUnavailable"));
       if (parent !== element) clip = childView(parent, clip, getComputedStyle(parent));
       parent = parent.assignedSlot || parent.parentElement || parent.getRootNode().host;
     }
@@ -199,30 +199,30 @@
     if (!rect || clip.left >= clip.right || clip.top >= clip.bottom ||
         (element.checkVisibility && !element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) ||
         entry.signature !== signature(element, role, nameOf(element, role))) {
-      throw new Error("This control has changed or is outside the viewport. Read the page for a current ref.");
+      throw new Error(chrome.i18n.getMessage("staleControl"));
     }
     const x = (Math.max(clip.left, rect.left) + Math.min(clip.right, rect.right)) / 2;
     const y = (Math.max(clip.top, rect.top) + Math.min(clip.bottom, rect.bottom)) / 2;
     const hit = element.getRootNode().elementFromPoint?.(x, y);
     if (!hit || !(hit === element || element.contains(hit) || hit.getRootNode().host === element)) {
-      throw new Error("Another element covers this control. Read the page again.");
+      throw new Error(chrome.i18n.getMessage("coveredControl"));
     }
     return element;
   }
 
   function fill(element, value) {
     if (!editable(element) || element.readOnly || element.getAttribute("aria-readonly") === "true" ||
-        typeof value !== "string" || value.length > 4000) throw new Error("This tool needs an editable text field and at most 4000 characters.");
+        typeof value !== "string" || value.length > 4000) throw new Error(chrome.i18n.getMessage("needsEditable"));
     if (!element.isContentEditable) {
       const sample = element.cloneNode(false);
       sample.value = value;
       if (sample.value !== value || (sample.maxLength >= 0 && value.length > sample.maxLength))
-        throw new Error("The field could not accept the requested value.");
+        throw new Error(chrome.i18n.getMessage("fieldValueRejected"));
     }
     element.focus({ preventScroll: true });
     if (!element.dispatchEvent(new InputEvent("beforeinput", {
       bubbles: true, composed: true, cancelable: true, inputType: "insertReplacementText", data: value
-    }))) throw new Error("This field rejected the edit.");
+    }))) throw new Error(chrome.i18n.getMessage("editRejected"));
     if (element.isContentEditable) element.textContent = value;
     else {
       const prototype = element instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
@@ -243,10 +243,10 @@
     if (name === "edge_status") return { shared: true, site: location.origin, title: document.title };
     if (name === "edge_read_page") return snapshot();
     if (name === "edge_scroll") {
-      if (!["up", "down"].includes(args.direction)) throw new Error("Choose up or down.");
+      if (!["up", "down"].includes(args.direction)) throw new Error(chrome.i18n.getMessage("scrollDirection"));
       if (args.ref) {
         const pane = resolveRef(args.ref);
-        if (!scrollable(pane, getComputedStyle(pane))) throw new Error("Use the ref of a scrollable panel.");
+        if (!scrollable(pane, getComputedStyle(pane))) throw new Error(chrome.i18n.getMessage("needsPanel"));
         const start = pane.scrollTop;
         pane.scrollBy({ top: pane.clientHeight * .8 * (args.direction === "up" ? -1 : 1), behavior: "instant" });
         return { moved: pane.scrollTop !== start, scrollY: pane.scrollTop };
@@ -257,17 +257,17 @@
     }
     const element = resolveRef(args.ref);
     if (name === "edge_click") {
-      if (typeof element.click !== "function") throw new Error("This element cannot be clicked.");
+      if (typeof element.click !== "function") throw new Error(chrome.i18n.getMessage("notClickable"));
       element.click();
     } else if (name === "edge_fill") fill(element, args.value);
     else if (name === "edge_select") {
-      if (!(element instanceof HTMLSelectElement) || element.multiple) throw new Error("Choose a single-selection list.");
+      if (!(element instanceof HTMLSelectElement) || element.multiple) throw new Error(chrome.i18n.getMessage("singleSelect"));
       const options = [...element.options].filter(option => normalize(option.label) === args.label);
-      if (options.length !== 1 || options[0].matches(":disabled")) throw new Error("The option label must match one enabled option.");
+      if (options.length !== 1 || options[0].matches(":disabled")) throw new Error(chrome.i18n.getMessage("enabledOption"));
       element.selectedIndex = options[0].index;
       element.dispatchEvent(new Event("input", { bubbles: true }));
       element.dispatchEvent(new Event("change", { bubbles: true }));
-    } else throw new Error("Unknown action.");
+    } else throw new Error(chrome.i18n.getMessage("unknownAction"));
     return { performed: name, ref: args.ref };
   };
 })();

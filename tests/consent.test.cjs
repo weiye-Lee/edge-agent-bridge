@@ -42,6 +42,7 @@ function browser() {
     contains() { return Promise.resolve(granted); }
   };
   const chrome = {
+    i18n: { getMessage(key) { return key; } },
     permissions,
     runtime: {
       id: "bridge", getURL: file => "chrome-extension://bridge/" + file, onMessage: messages,

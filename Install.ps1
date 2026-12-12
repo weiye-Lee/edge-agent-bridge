@@ -5,6 +5,19 @@ param([ValidateSet('Auto','Codex','ClaudeCode','Generic')][string]$Client = 'Aut
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Doctor.ps1') -Client $Client
 
+$language = $env:EDGE_AGENT_LANGUAGE
+if ([string]::IsNullOrWhiteSpace($language)) { $language = [Globalization.CultureInfo]::CurrentUICulture.Name }
+$tags = $language.Trim().ToLowerInvariant().Replace('_', '-').Split('-')
+$locale = 'en'
+if ($tags[0] -eq 'zh') {
+    $locale = 'zh_CN'
+    if ($tags -notcontains 'hans' -and ($tags -match '^(hant|tw|hk|mo|cht)$')) { $locale = 'zh_TW' }
+}
+$catalog = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "extension\_locales\$locale\messages.json")) | ConvertFrom-Json
+function Get-InstallMessage([string]$Key, [object[]]$Values = @()) {
+    $catalog.$Key.message -f $Values
+}
+
 function Copy-BridgeFile([string]$Source, [string]$Destination) {
     if ([IO.File]::Exists($Destination) -and
         (Get-BridgeHash $Source) -eq (Get-BridgeHash $Destination)) { return }
@@ -45,9 +58,9 @@ if ($skillPath) {
         'missing' {}
         'configured' {}
         'portable_copy' {}
-        'cli_missing' { throw "$target CLI was not found. Install it or run Setup.cmd -Client Generic." }
-        'unknown' { throw "$target could not verify the edge-browser entry. Check its MCP configuration and run setup again." }
-        default { throw "$target already has an edge-browser entry ($state). Check that entry before installing." }
+        'cli_missing' { throw (Get-InstallMessage 'installerMissingCli' @($target)) }
+        'unknown' { throw (Get-InstallMessage 'installerUnknown' @($target)) }
+        default { throw (Get-InstallMessage 'installerConflict' @($target, $state)) }
     }
     $skillHash = Get-BridgeHash $skillSource
     $stamp = Join-Path $layout.Root ("skill-$target.sha256")
@@ -55,7 +68,7 @@ if ($skillPath) {
         $current = Get-BridgeHash $skillPath
         if ($current -ne $skillHash -and
             (!([IO.File]::Exists($stamp)) -or [IO.File]::ReadAllText($stamp).Trim() -ne $current)) {
-            throw "A different skill exists at $skillPath. Review it before installing."
+            throw (Get-InstallMessage 'installerSkillConflict' @($skillPath))
         }
     }
 }
@@ -69,7 +82,7 @@ if ($setupNeeded -and [IO.File]::Exists($layout.Config)) {
     $entry = $old.mcpServers.'edge-browser'
     if ($otherTopLevel.Count -or $otherServers.Count -or ($entry -and
         !(Test-BridgeEntry $entry $layout) -and !(Test-LegacyBridgeEntry $entry $manifest.key))) {
-        throw "The dedicated bridge configuration contains other settings. Preserve or relocate $($layout.Config) before setup."
+        throw (Get-InstallMessage 'installerConfigConflict' @($layout.Config))
     }
 }
 
@@ -84,8 +97,8 @@ Copy-BridgeFile $sourceManifest (Join-Path $layout.Extension 'manifest.json')
 Copy-BridgeFile (Join-Path $PSScriptRoot 'Doctor.ps1') (Join-Path $layout.App 'Doctor.ps1')
 if ($setupNeeded) {
     $setup = Invoke-BridgeCli $layout.Exe @('setup')
-    if ($setup.Code -ne 0) { throw 'The current-user Edge native host setup failed.' }
-    if ((Get-BridgeClientState 'Generic' $layout) -ne 'configured') { throw 'The stdio configuration did not verify.' }
+    if ($setup.Code -ne 0) { throw (Get-InstallMessage 'installerNativeFailed') }
+    if ((Get-BridgeClientState 'Generic' $layout) -ne 'configured') { throw (Get-InstallMessage 'installerStdioFailed') }
 }
 if ($skillPath) {
     $state = Get-BridgeClientState $target $layout $sourceExe
@@ -98,10 +111,10 @@ if ($skillPath) {
             $added = Invoke-BridgeCli $cli @('mcp','add','--transport','stdio','--scope','user','edge-browser','--',$layout.Exe,'mcp')
         }
         if ((Get-BridgeClientState $target $layout) -ne 'configured') {
-            throw "The bridge is installed, but $target did not confirm its edge-browser entry (CLI exit $($added.Code)). Check the client and rerun setup."
+            throw (Get-InstallMessage 'installerClientFailed' @($target, $added.Code))
         }
     } elseif ($state -ne 'configured') {
-        throw "$target's edge-browser entry changed during setup ($state). Check it before continuing."
+        throw (Get-InstallMessage 'installerStateChanged' @($target, $state))
     }
     Copy-BridgeFile $skillSource $skillPath
     if (![IO.File]::Exists($stamp) -or [IO.File]::ReadAllText($stamp).Trim() -ne $skillHash) {
@@ -109,15 +122,16 @@ if ($skillPath) {
     }
 }
 
-Write-Output "Installed Edge Agent Bridge for $target."
-Write-Output "MCP configuration: $($layout.Config)"
-if ($skillPath) { Write-Output "Agent skill: $skillPath" }
+Write-Output (Get-InstallMessage 'installedFor' @($target))
+Write-Output (Get-InstallMessage 'configPath' @($layout.Config))
+if ($skillPath) { Write-Output (Get-InstallMessage 'skillPath' @($skillPath)) }
 $profiles = Get-BridgeProfiles $layout
 if ($profiles.otherFolderProfiles -gt 0) {
-    Write-Output 'Edge already lists this bridge from another folder. If it points to this checkout, use Reload on its existing entry after an update.'
+    Write-Output (Get-InstallMessage 'reloadHint')
 }
-Write-Output "For first use in a profile, open edge://extensions, turn on Developer mode, choose Load unpacked, and select:"
+Write-Output (Get-InstallMessage 'loadHint')
 Write-Output $layout.Extension
-Write-Output 'In the Edge Agent Bridge toolbar, choose Share all websites and allow the first website access prompt. You can also share a single tab.'
-if ($target -ne 'Generic') { Write-Output "Open a new $target session to use edge-browser." }
-Write-Output "Diagnostics: powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File `"$(Join-Path $layout.App 'Doctor.ps1')`" -Client $target"
+Write-Output (Get-InstallMessage 'shareHint')
+if ($target -ne 'Generic') { Write-Output (Get-InstallMessage 'sessionHint' @($target)) }
+$diagnosticCommand = 'powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "{0}" -Client {1}' -f (Join-Path $layout.App 'Doctor.ps1'), $target
+Write-Output (Get-InstallMessage 'diagnostics' @($diagnosticCommand))

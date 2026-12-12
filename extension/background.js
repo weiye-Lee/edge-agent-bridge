@@ -77,7 +77,7 @@ async function documentFor(target) {
   const [frame] = await chrome.scripting.executeScript({
     target: { tabId: target.tabId, frameIds: [0] }, func: () => location.origin
   });
-  if (!frame?.documentId || frame.result !== target.origin) throw new Error("The selected page changed. Read the page again.");
+  if (!frame?.documentId || frame.result !== target.origin) throw new Error(chrome.i18n.getMessage("pageChanged"));
   if (target.documentId !== frame.documentId) {
     await chrome.scripting.executeScript({
       target: { tabId: target.tabId, documentIds: [frame.documentId] }, files: ["page.js"]
@@ -88,24 +88,24 @@ async function documentFor(target) {
 }
 
 async function execute(request, session) {
-  if (!session || shared !== session) throw new Error("The shared tab changed. Read the page again.");
+  if (!session || shared !== session) throw new Error(chrome.i18n.getMessage("tabChanged"));
   const target = await currentPage(session);
   let documentId;
   try {
-    if (!target) throw new Error("Select an ordinary HTTP or HTTPS webpage in Edge.");
+    if (!target) throw new Error(chrome.i18n.getMessage("selectWebpage"));
     documentId = await documentFor(target);
   } catch (error) {
     if (request.name !== "edge_status" || shared !== session) throw error;
     return { ok: true, data: { shared: true, mode: session.mode, pageAvailable: false, reason: error.message } };
   }
-  if (session.mode === "all" && target !== await currentPage(session)) throw new Error("The selected tab changed. Read the page again.");
-  if (shared !== session) throw new Error("Sharing ended.");
+  if (session.mode === "all" && target !== await currentPage(session)) throw new Error(chrome.i18n.getMessage("tabChanged"));
+  if (shared !== session) throw new Error(chrome.i18n.getMessage("sharingEnded"));
   const [frame] = await chrome.scripting.executeScript({
     target: { tabId: target.tabId, documentIds: [documentId] },
     args: [target.origin, target.key, request.name, request.args, session.mode],
     func: (origin, key, name, args, mode) => {
-      if (origin !== location.origin) return { ok: false, error: "Page changed site." };
-      if (mode === "all" && document.visibilityState !== "visible") return { ok: false, error: "The selected tab changed. Read the page again." };
+      if (origin !== location.origin) return { ok: false, error: chrome.i18n.getMessage("pageChanged") };
+      if (mode === "all" && document.visibilityState !== "visible") return { ok: false, error: chrome.i18n.getMessage("tabChanged") };
       try {
         const data = globalThis.edgeAgentPage(key, name, args);
         if (name === "edge_status") Object.assign(data, { mode, pageAvailable: true });
@@ -115,7 +115,7 @@ async function execute(request, session) {
       }
     }
   });
-  if (!frame?.result || shared !== session) throw new Error("The page changed during the operation. Read it before retrying.");
+  if (!frame?.result || shared !== session) throw new Error(chrome.i18n.getMessage("pageChanged"));
   return frame.result;
 }
 
@@ -126,7 +126,7 @@ function connect() {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       if (nativePort === port) stopSharing();
-      reject(new Error("本机连接器启动超时。请运行安装包中的 Setup.cmd 后重试。"));
+      reject(new Error(chrome.i18n.getMessage("hostTimeout")));
     }, 6500);
     port.onDisconnect.addListener(() => {
       const detail = chrome.runtime.lastError?.message;
@@ -136,7 +136,7 @@ function connect() {
         setBadge(shared, false);
         shared = null;
       }
-      reject(new Error("请运行仓库中的 Setup.cmd，再从工具栏开启共享。" + (detail ? " " + detail : "")));
+      reject(new Error(chrome.i18n.getMessage("hostSetup") + (detail ? " " + detail : "")));
     });
     port.onMessage.addListener(message => {
       if (message.type === "ready") {
@@ -144,7 +144,8 @@ function connect() {
         resolve();
       } else if (message.type === "error") {
         clearTimeout(timer);
-        reject(new Error(message.message));
+        const detail = message.code === "hostBusy" ? chrome.i18n.getMessage("hostBusy") : message.message;
+        reject(new Error(detail));
         if (nativePort === port) stopSharing();
       } else if (message.type === "call") {
         const session = shared;
@@ -165,26 +166,26 @@ function connect() {
 async function shareTab(selection, choice) {
   const tab = await chrome.tabs.get(selection.tabId);
   const origin = webOrigin(tab?.url);
-  if (!origin || !tab.active || origin !== webOrigin(selection.url)) throw new Error("请在要共享的普通网页上重新点击扩展按钮。");
+  if (!origin || !tab.active || origin !== webOrigin(selection.url)) throw new Error(chrome.i18n.getMessage("pickWebTab"));
   const target = pageTarget(tab, origin);
   await documentFor(target);
   await connect();
   const current = await chrome.tabs.get(tab.id);
   if (!current.active || webOrigin(current.url) !== origin || !nativePort || choice !== intent) {
     if (!shared) stopSharing();
-    throw new Error("页面或本机连接已变化。请重新共享。");
+    throw new Error(chrome.i18n.getMessage("contextChanged"));
   }
   selectSession({ mode: "tab", target });
 }
 
 async function shareAll(granted, choice) {
   if (choice !== intent) return;
-  if (!granted) throw new Error("开启「共享所有网站」需要在 Edge 弹窗中选择「允许」。");
+  if (!granted) throw new Error(chrome.i18n.getMessage("allowWebsites"));
   await connect();
   const allowed = await chrome.permissions.contains(allWebsites);
   if (choice !== intent || !nativePort || !allowed) {
     if (!shared) stopSharing();
-    throw new Error("共享状态已变化，请在工具栏重新开启。");
+    throw new Error(chrome.i18n.getMessage("restartSharing"));
   }
   selectSession({ mode: "all", target: null });
 }
