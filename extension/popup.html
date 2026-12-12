@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edge Agent Bridge</title>
+  <link rel="stylesheet" href="popup.css">
+  <script defer src="popup.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Edge Agent Bridge</h1>
+    <p id="page" dir="auto"></p>
+    <p id="state" role="status" aria-live="polite">正在读取共享状态…</p>
+    <button id="share-all" disabled>共享所有网站</button>
+    <button id="share" class="secondary" disabled>只共享此标签页</button>
+    <button id="stop" class="secondary" hidden>结束共享</button>
+  </main>
+</body>
+</html>

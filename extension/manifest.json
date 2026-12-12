@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Edge Agent Bridge",
+  "description": "Let local agents operate the current webpage across websites or share one specific Edge tab.",
+  "version": "1.1.0",
+  "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnyjZ+diMKhajxCndgWYiXZ/ExfzPXKekXwZ2zXnWwB8wjN/z7RqceKYKQ2m3/1NI0uT73bE+oE+he4u9XzkcQF7FcOA0bIBYkZ8rxc8IqxCohtmDRaJq76g9ce+tA8eU/dUU3k/Z1rjNwF0D78gNDZj+fqpCVt6uEJv8Wrid4bxHk7pLLuLvhb07A9iw3gwLvUp/DOy5E8MeVK8YapQKHfYWi1pNoPqLKYTk83DUieXXDCDlX4eh92IAkl546CSNPmESjGRt7DG2553m7YGGmtcXY8RytTL/ENXVF9WWrvnN0xXDofXcBNHMNX0AxDaaHg8OIVwFsgMmB++F3gZakwIDAQAB",
+  "permissions": ["activeTab", "scripting", "nativeMessaging"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Edge Agent Bridge · 网页共享", "default_popup": "popup.html" }
+}
